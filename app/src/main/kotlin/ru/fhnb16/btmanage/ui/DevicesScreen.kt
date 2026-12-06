@@ -50,6 +50,7 @@ import ru.fhnb16.btmanage.data.LinkOutcome
 import ru.fhnb16.btmanage.data.NoiseMode
 import ru.fhnb16.btmanage.quietly
 import ru.fhnb16.btmanage.service.Aap
+import ru.fhnb16.btmanage.service.VendorLink
 import ru.fhnb16.btmanage.data.Settings
 import ru.fhnb16.btmanage.data.SettingsData
 import ru.fhnb16.btmanage.data.UpdateState
@@ -288,7 +289,11 @@ fun DeviceDetail(device: Device, settings: SettingsData, modifier: Modifier = Mo
             }
         }
 
-        if (device.connected && address != null && device.noiseModes.isNotEmpty()) {
+        // Over the maker's protocol every setting the device has, noise control among them;
+        // the AirPods' noise modes alone, as before, while that list has not come in.
+        if (device.connected && address != null && device.settings.isNotEmpty()) {
+            MakerSettings(device, address)
+        } else if (device.connected && address != null && device.noiseModes.isNotEmpty()) {
             NoiseSection(device, address)
         }
 
@@ -563,8 +568,8 @@ private fun NoiseSection(device: Device, address: String) {
             }
         }
         val note = when {
-            failed || link?.state == Aap.State.FAILED -> R.string.noise_unavailable
-            link?.state == Aap.State.CONNECTING || pending != null -> R.string.noise_connecting
+            failed || link?.state == VendorLink.State.FAILED -> R.string.noise_unavailable
+            link?.state == VendorLink.State.CONNECTING || pending != null -> R.string.noise_connecting
             device.noiseMode == null -> R.string.noise_unknown
             else -> null
         }

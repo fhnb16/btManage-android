@@ -28,6 +28,7 @@ object Diagnostics {
     val appleAdverts = AtomicInteger()
 
     val fastPairAdverts = AtomicInteger()
+    val qcyAdverts = AtomicInteger()
 
     /** Messages of Apple devices among the advertisements, by type. 07 carries the levels. */
     val appleTypes = ConcurrentHashMap<Int, AtomicInteger>()
@@ -78,6 +79,10 @@ object Diagnostics {
     /** Model and firmware the AirPods last named over the accessory protocol. */
     @Volatile
     var aapInfo = ""
+
+    /** Each link over a maker's own protocol: the maker, how it stands, packets each way. */
+    @Volatile
+    var vendorLinks = "none"
 
     /**
      * Whether this phone's Bluetooth stack is known to let the accessory channel work, by
@@ -139,7 +144,7 @@ object Diagnostics {
             "btManage ${BuildConfig.VERSION_NAME}, core ${if (Native.available) Native.version() else "missing"}",
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}, build ${Build.ID}",
             "scan: $scan, started ${scanStarts.get()} times",
-            "advertisements: ${adverts.get()} total, ${appleAdverts.get()} Apple, ${fastPairAdverts.get()} Fast Pair, last $ago",
+            "advertisements: ${adverts.get()} total, ${appleAdverts.get()} Apple, ${fastPairAdverts.get()} Fast Pair, ${qcyAdverts.get()} QCY, last $ago",
             "Apple message types: $types; status broadcasts (07 19 01): ${statusMessages.get()}",
             "last Apple proximity message: $lastProximity$proximityAge",
             "list: ${list.size} devices, $withLevels with levels, $fromAdverts from advertisements",
@@ -160,6 +165,7 @@ object Diagnostics {
             "Shizuku: ${if (Elevated.shizukuRunning()) (if (Elevated.shizukuGranted()) "allowed" else "running") else "not running"}",
             "accessory protocol: $aap, $aapPackets packets; ${aapExpected()}",
             "accessory info: ${aapInfo.ifEmpty { "none" }}",
+            "makers' protocols: $vendorLinks",
             aapCodes.toSortedMap().entries.joinToString("\n") { (code, count) ->
                 val name = if (code < 0) "other" else "%02X".format(code)
                 "  $name x${count.get()}: ${aapLast[code].orEmpty()}"

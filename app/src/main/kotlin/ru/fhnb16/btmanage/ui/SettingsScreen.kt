@@ -120,6 +120,10 @@ private fun GeneralPage(settings: SettingsData) {
             change { it.copy(showUnpaired = on) }
         }
         Note(stringResource(R.string.setting_show_unpaired_note), Modifier.entry())
+        SettingToggle(stringResource(R.string.setting_maker_links), settings.makerLinks) { on ->
+            change { it.copy(makerLinks = on) }
+        }
+        Note(stringResource(R.string.setting_maker_links_note), Modifier.entry())
         if (settings.hidden.isNotEmpty()) {
             Row(Modifier.entry(), verticalAlignment = Alignment.CenterVertically) {
                 Text(

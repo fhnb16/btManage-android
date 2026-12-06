@@ -55,6 +55,8 @@ data class SettingsData(
      * Off by default: anybody's earbuds broadcast, and nothing tells whose they are.
      */
     val showUnpaired: Boolean = false,
+    /** Talk to connected headphones over their maker's own protocol: levels, noise control, settings. */
+    val makerLinks: Boolean = true,
     /** Devices the user took off the list. */
     val hidden: Set<String> = emptySet(),
     /** Write a detailed log of what the application sees and does to a file. */
@@ -100,6 +102,7 @@ object Settings {
             useRoot = prefs.getBoolean("useRoot", defaults.useRoot),
             muted = prefs.getStringSet("muted", emptySet())!!.toSet(),
             showUnpaired = prefs.getBoolean("showUnpaired", defaults.showUnpaired),
+            makerLinks = prefs.getBoolean("makerLinks", defaults.makerLinks),
             hidden = prefs.getStringSet("hidden", emptySet())!!.toSet(),
             verboseLog = prefs.getBoolean("verboseLog", defaults.verboseLog),
             developer = prefs.getBoolean("developer", defaults.developer),
@@ -134,6 +137,7 @@ object Settings {
             putBoolean("useRoot", next.useRoot)
             putStringSet("muted", next.muted)
             putBoolean("showUnpaired", next.showUnpaired)
+            putBoolean("makerLinks", next.makerLinks)
             putStringSet("hidden", next.hidden)
             putBoolean("verboseLog", next.verboseLog)
             putBoolean("developer", next.developer)

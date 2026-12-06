@@ -39,6 +39,23 @@ data class Cell(
     fun isLow(threshold: Int): Boolean = percent <= threshold && !charging
 }
 
+/**
+ * A setting of a device over its maker's protocol, described the same way for every maker.
+ * [key] and the labels of [options] are words of the core's vocabulary (`noise_mode`,
+ * `ear_detection`; `off`, `transparency`), or names the device gave, shown as they are.
+ */
+data class DeviceSetting(
+    val key: String,
+    /** "switch", "choice" or "level". */
+    val type: String,
+    val options: List<Pair<Int, String>> = emptyList(),
+    val min: Int = 0,
+    val max: Int = 0,
+    val step: Int = 1,
+    /** What the device reported, or what was last written to it. */
+    val value: Int?,
+)
+
 data class Device(
     val id: String,
     /** "system", "apple" or "fast_pair". */
@@ -66,6 +83,10 @@ data class Device(
     val modelNumber: String? = null,
     /** The firmware AirPods gave over their accessory protocol, such as 7A305. */
     val firmware: String? = null,
+    /** The maker whose protocol the device speaks, while its link is open: "sony", "apple". */
+    val brand: String? = null,
+    /** The settings the device has over that protocol. */
+    val settings: List<DeviceSetting> = emptyList(),
 ) {
     val isActive: Boolean get() = connected || nearby
     val hasEarbudCells: Boolean get() = cells.any { it.role == Role.LEFT || it.role == Role.RIGHT }
@@ -153,6 +174,68 @@ object Devices {
                 null
             }
         }
+
+    /** Starts a session with the maker's protocol of a paired device; null when none fits. */
+    fun vendorOpen(deviceId: String): String? = native { Native.hubVendorOpen(it, deviceId, now()) }
+
+    /** Bytes from a device's link; gives what to send back. */
+    fun vendorReceive(deviceId: String, data: ByteArray): List<ByteArray> =
+        exchange { Native.hubVendorReceive(it, deviceId, data, now()) }
+
+    /** Gives what is due on a device's link now. */
+    fun vendorTick(deviceId: String): List<ByteArray> =
+        packets(native { Native.hubVendorTick(it, deviceId, now()) })
+
+    /** Changes a setting; gives what to send. */
+    fun vendorSet(deviceId: String, key: String, value: Int): List<ByteArray> =
+        exchange { Native.hubVendorSet(it, deviceId, key, value, now()) }
+
+    /** The link to a device closed. */
+    fun vendorClose(deviceId: String) {
+        update {
+            try {
+                Native.hubVendorClose(it, deviceId, now())
+            } catch (_: UnsatisfiedLinkError) {
+                null
+            }
+        }
+    }
+
+    /** Calls the core, as long as it is there and new enough to have the call. */
+    @Synchronized
+    private fun native(block: (Long) -> String?): String? {
+        val handle = hub
+        if (handle == 0L) return null
+        return try {
+            block(handle)
+        } catch (_: UnsatisfiedLinkError) {
+            null
+        }
+    }
+
+    /** A call that gives `{"send": [hex…], "snapshot": {…} or null}`: publishes the list, gives the packets. */
+    private fun exchange(block: (Long) -> String?): List<ByteArray> {
+        var send: List<ByteArray> = emptyList()
+        update { handle ->
+            val json = try {
+                block(handle)
+            } catch (_: UnsatisfiedLinkError) {
+                null
+            } ?: return@update null
+            val answer = runCatching { JSONObject(json) }.getOrNull() ?: return@update null
+            send = packets(answer.optJSONArray("send")?.toString())
+            if (answer.isNull("snapshot")) null else answer.getJSONObject("snapshot").toString()
+        }
+        return send
+    }
+
+    private fun packets(json: String?): List<ByteArray> {
+        val array = json?.let { runCatching { JSONArray(it) }.getOrNull() } ?: return emptyList()
+        return List(array.length()) { index ->
+            val hex = array.getString(index)
+            ByteArray(hex.length / 2) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+        }
+    }
 
     /** Re-reads the list, so ages move on and devices that left drop out. */
     fun refresh() = update { Native.hubSnapshot(it, now()) }
@@ -258,8 +341,24 @@ object Devices {
                 awareness = if (device.has("awareness")) device.getBoolean("awareness") else null,
                 modelNumber = device.stringOrNull("model_number"),
                 firmware = device.stringOrNull("firmware"),
+                brand = if (device.has("brand")) device.stringOrNull("brand") else null,
+                settings = device.optJSONArray("settings")?.let(::settings).orEmpty(),
             )
         }
+    }
+
+    private fun settings(array: JSONArray): List<DeviceSetting> = List(array.length()) { index ->
+        val setting = array.getJSONObject(index)
+        val options = setting.optJSONArray("options")
+        DeviceSetting(
+            key = setting.getString("key"),
+            type = setting.getString("type"),
+            options = options?.let { List(it.length()) { i -> it.getJSONObject(i).let { o -> o.getInt("value") to o.getString("label") } } }.orEmpty(),
+            min = setting.optInt("min"),
+            max = setting.optInt("max"),
+            step = setting.optInt("step", 1).coerceAtLeast(1),
+            value = if (setting.has("value") && !setting.isNull("value")) setting.getInt("value") else null,
+        )
     }
 
     private fun JSONObject.stringOrNull(name: String): String? = if (isNull(name)) null else getString(name)

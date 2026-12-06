@@ -273,6 +273,14 @@ class DeviceService : Service() {
             logAdvert("fast pair", result, fastPair)
             Devices.advertisement(address, result.rssi, Devices.ADV_SERVICE_DATA, FAST_PAIR_UUID, fastPair)
         }
+        // QCY's earbuds name their paired, classic address in it; the core matches by that.
+        val qcy = record.getManufacturerSpecificData(QCY)
+        if (qcy != null && qcy.isNotEmpty()) {
+            Diagnostics.qcyAdverts.incrementAndGet()
+            logAdvert("qcy", result, qcy)
+            Devices.advertisement(address, result.rssi, Devices.ADV_MANUFACTURER, QCY, qcy)
+            VendorLink.reconsider()
+        }
     }
 
     /** When each sender was last written to the detailed log, so that it is not flooded. */
@@ -336,6 +344,7 @@ class DeviceService : Service() {
                     byteArrayOf(-1, -1, -1),
                 ).build(),
                 ScanFilter.Builder().setServiceData(FAST_PAIR, byteArrayOf()).build(),
+                ScanFilter.Builder().setManufacturerData(QCY, byteArrayOf()).build(),
             )
         }
         val mode = if (open) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_LOW_POWER
@@ -346,7 +355,7 @@ class DeviceService : Service() {
             scanner.startScan(filters, settings, scanCallback)
             scanning = true
             Diagnostics.scanStarts.incrementAndGet()
-            Diagnostics.scan = if (open) "running, unfiltered, low latency" else "running, Apple 07 and Fast Pair only, low power"
+            Diagnostics.scan = if (open) "running, unfiltered, low latency" else "running, Apple 07, Fast Pair and QCY only, low power"
             EventLog.note("scan", "started: ${Diagnostics.scan}")
         } catch (error: Throwable) {
             scanning = false
@@ -370,6 +379,7 @@ class DeviceService : Service() {
         val devices = JSONArray()
         val unread = ArrayList<BluetoothDevice>()
         val described = ArrayList<String>()
+        val kept = ArrayList<String>()
         var connectedCount = 0
         var advertiser = false
 
@@ -414,6 +424,8 @@ class DeviceService : Service() {
                     // The device class holds the major and minor class in the bits the core reads.
                     device.bluetoothClass?.let { put("class_of_device", it.deviceClass) }
                     put("services", JSONArray(services))
+                    // Every service in full: the makers' own services tell their protocols apart.
+                    put("uuids", JSONArray(uuids?.map { it.uuid.toString().lowercase() }?.distinct().orEmpty()))
                     if (isConnected && battery != null && battery in 0..100) put("battery", battery)
 
                     if (apple != "name" && apple != "no") {
@@ -431,12 +443,13 @@ class DeviceService : Service() {
             described += "  $name: $transport, ${if (isConnected) "connected" else "not connected"}, " +
                 "battery ${battery ?: "none"}, Apple: $apple"
 
-            // AirPods and Beats keep a channel of their own for levels and settings. It is
-            // tried for an Apple accessory known by any of the three marks: on Android TV the
-            // list of services Android keeps for a device is often empty or partial, and a
-            // television has no hands-free link that would carry a level instead.
+            // Headphones whose maker's protocol the core knows keep a channel of their own for
+            // levels and settings: AirPods and Beats, Sony, Galaxy Buds, Nothing, Soundcore and
+            // more. The core decides from the name and the services, once the list below is in.
+            // An Apple accessory is known by any of three marks: on Android TV the list of
+            // services Android keeps for a device is often empty or partial.
             val appleAccessory = accessory || named || product in 0..0xFFFF
-            if (isConnected && appleAccessory) Aap.keep(this, address)
+            if (isConnected) kept += address
             val audio = services.any { it in AUDIO_SERVICES } ||
                 device.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO
             if (isConnected && (appleAccessory || audio)) advertiser = true
@@ -456,6 +469,7 @@ class DeviceService : Service() {
         anyConnected = connectedCount > 0
         advertiserConnected = advertiser
         Devices.setSystemDevices(devices.toString())
+        if (Settings.current.makerLinks) kept.forEach { VendorLink.keep(this, it) }
         if (unread.isNotEmpty()) gatt.poll(unread)
     }
 
@@ -506,7 +520,7 @@ class DeviceService : Service() {
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> address?.let {
                     connected.remove(it)
                     batteries.remove(it)
-                    Aap.forget(it)
+                    VendorLink.forget(it)
                 }
                 BluetoothAdapter.ACTION_STATE_CHANGED -> {
                     val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
@@ -743,6 +757,9 @@ class DeviceService : Service() {
         private const val CHANNEL_STATUS = "status"
         private const val CHANNEL_ALERTS = "alerts"
         private const val APPLE = 0x004C
+
+        /** QCY's company identifier: its earbuds broadcast their levels and classic addresses under it. */
+        private const val QCY = 0x521C
         private const val PLANTRONICS = 0x0055
         private const val PROXIMITY_PAIRING: Byte = 0x07
         private const val PROXIMITY_LENGTH: Byte = 0x19

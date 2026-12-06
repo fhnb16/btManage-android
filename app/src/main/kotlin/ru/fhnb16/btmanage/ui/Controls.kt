@@ -714,6 +714,30 @@ fun SettingToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) 
 }
 
 /**
+ * A number in a range, moved a step at a time with two buttons, which a remote control and a
+ * keyboard reach as easily as a finger. The buttons are [AppButton], so each design draws its
+ * own; the value uses tabular figures.
+ */
+@Composable
+fun SettingLevel(label: String, value: Int?, min: Int, max: Int, step: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.entry(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f).padding(end = 16.dp))
+        AppButton("−", enabled = value != null && value > min, primary = false) {
+            onChange(((value ?: min) - step).coerceIn(min, max))
+        }
+        Text(
+            value?.toString() ?: "–",
+            Modifier.width(48.dp),
+            style = MaterialTheme.typography.bodyLarge.tabular(),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        AppButton("+", enabled = value != null && value < max, primary = false) {
+            onChange(((value ?: min) + step).coerceIn(min, max))
+        }
+    }
+}
+
+/**
  * One of a list of options with a tick box or a radio mark. Material and Fluent put the
  * mark first; Android 2.1 and 4.3 put it at the far edge of the row.
  */

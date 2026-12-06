@@ -73,6 +73,29 @@ object Native {
      */
     external fun aapPacket(kind: Int, value: Int): String?
 
+    // The makers' own protocols: the core recognises the device, frames every message and
+    // reads every answer; the application only opens the link and carries bytes.
+
+    /**
+     * Starts a session with the maker's protocol of a paired device: `{"brand", "transport",
+     * "send"}`, where `transport` is `{"kind": "rfcomm", "uuid", "channel"?, "secure"}`,
+     * `{"kind": "l2cap", "psm", "uuid"}` or `{"kind": "gatt", "service", "write", "notify"}`
+     * and `send` the packets for the open link, in hexadecimal. Null when no protocol fits.
+     */
+    external fun hubVendorOpen(handle: Long, deviceId: String, nowMs: Long): String?
+
+    /** Bytes from the link, in any pieces: `{"send": [hex…], "snapshot": {…} or null}`. */
+    external fun hubVendorReceive(handle: Long, deviceId: String, data: ByteArray, nowMs: Long): String?
+
+    /** Called about once a second while the link is open: a JSON array of packets, in hexadecimal. */
+    external fun hubVendorTick(handle: Long, deviceId: String, nowMs: Long): String?
+
+    /** Changes a setting: `{"send": [hex…], "snapshot": {…} or null}`. A switch is 1 on, 0 off. */
+    external fun hubVendorSet(handle: Long, deviceId: String, key: String, value: Int, nowMs: Long): String?
+
+    /** The link closed; the list when it changed. */
+    external fun hubVendorClose(handle: Long, deviceId: String, nowMs: Long): String?
+
     // Sharing with other btManage applications on the local network.
 
     /** Zero when it could not start. [platform] is "android". */
