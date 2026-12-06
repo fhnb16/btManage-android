@@ -301,6 +301,7 @@ fun DeviceDetail(device: Device, settings: SettingsData, modifier: Modifier = Mo
                 R.string.info_type to DeviceText.kind(context, device.kind),
                 record?.manufacturer?.let { R.string.info_manufacturer to it },
                 (device.model ?: record?.model)?.let { R.string.info_model to it },
+                device.modelNumber?.let { R.string.info_model_number to it },
                 address?.let { R.string.info_address to it },
                 device.transport?.let {
                     R.string.info_transport to stringResource(
@@ -313,7 +314,8 @@ fun DeviceDetail(device: Device, settings: SettingsData, modifier: Modifier = Mo
                 },
                 device.profiles.takeIf { it.isNotEmpty() }?.let { R.string.info_profiles to it.joinToString(", ") },
                 address?.let { codecs[it] }?.takeIf { device.connected }?.let { R.string.info_codec to it },
-                record?.firmware?.let { R.string.info_firmware to it },
+                // What the AirPods say themselves first, then Android's record.
+                (device.firmware ?: record?.firmware)?.let { R.string.info_firmware to it },
                 device.rssi?.let { R.string.info_signal to stringResource(R.string.signal_format, it) },
             )
             Entry {
@@ -604,6 +606,34 @@ private fun LinkActions(device: Device, address: String) {
     val message = when (outcome) {
         LinkOutcome.ASKED -> R.string.link_asked
         LinkOutcome.NO_ACCESS -> R.string.link_no_access
+        LinkOutcome.FAILED -> R.string.link_failed
+        null -> null
+    }
+    if (message != null) Note(stringResource(message))
+
+    val sound = device.profiles.any { it == "A2DP" || it == "HFP" || it == "LE Audio" }
+    if (device.connected && sound) SoundAction(device, address)
+}
+
+/** Sends sound and calls to a connected audio device, as the sound output panel does. */
+@Composable
+private fun SoundAction(device: Device, address: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember(device.id) { mutableStateOf(false) }
+    var outcome by remember(device.id) { mutableStateOf<LinkOutcome?>(null) }
+
+    AppButton(stringResource(R.string.action_use_for_sound), primary = false, enabled = !busy) {
+        busy = true
+        outcome = null
+        scope.launch {
+            outcome = DeviceActions.activate(context, address)
+            busy = false
+        }
+    }
+    val message = when (outcome) {
+        LinkOutcome.ASKED -> R.string.link_asked
+        LinkOutcome.NO_ACCESS -> R.string.sound_no_access
         LinkOutcome.FAILED -> R.string.link_failed
         null -> null
     }

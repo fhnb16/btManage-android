@@ -1,5 +1,19 @@
 # To do: Android
 
+## 0.11.0: after PairFree; battery use
+
+Written after reading PairFree (GPL-3.0, so its code is not taken; only what it says about the protocol), which has seen levels over AAP on AirPods Pro 2, Pro 3 and Max 2. Built, not run on a device. To try:
+
+- AAP: the second round of the opening now goes 5 s after the first, as in PairFree, not right behind it. On the Pixel 7 Pro: do levels (code `04`) come now? The detailed log shows the packets sent (`aap ->`) as well as those received.
+- The diagnostics give `Build.ID` and whether the phone's stack is known to be fixed (PairFree's rule: Android 17; Pixel on 16 with a build starting `CP1A`; OnePlus, OPPO, realme on 16). Samsung on Android 16 is not on that list: there AAP is expected to fail and only advertisements are left.
+- The model number and firmware from AAP packet `1D` on the device page and in the diagnostics ("accessory info"). The strings are recognised by their form (`A3048`, `7A305`), as their order is not confirmed.
+- "Use for sound" on a connected audio device: `BluetoothAdapter.setActiveDevice`, then `setActiveDevice` on each profile service, then the helper through Shizuku or root. Whether shell is let through is not known.
+- Battery use, after a report from a Samsung phone that the application drains the battery:
+  - in the background the scan stops while nothing that broadcasts its levels (an Apple accessory, an audio device) is connected;
+  - in the background it takes only Apple message `07` and Fast Pair, matched in the Bluetooth chip, no longer every message of every iPhone around. If levels from advertisements now come only with the application on screen, an AirPods block that does not start with `07` is why;
+  - with the application off screen and nothing connected, a pass every 30 s instead of 5 s.
+- Still open on that Samsung: AirPods levels did not show after 0.10.2 either. The diagnostics text from that phone, AirPods connected and in the ears, the application on screen for a minute, is what tells why.
+
 ## First: AirPods levels over the accessory protocol
 
 0.4.0 on a Pixel 7 Pro with Android 16: the channel opens, noise control works, 34 packets arrived, and none of them gave a level. 0.4.1 opens the conversation as the LibrePods application does (feature flags `D7`, every notification asked for, all of it twice), where 0.4.0 followed the LibrePods description. If the levels still do not come, the diagnostics now list the packets by operation code with the last of each: the battery packet is code `04`, 22 bytes for a pair of earbuds and a case.

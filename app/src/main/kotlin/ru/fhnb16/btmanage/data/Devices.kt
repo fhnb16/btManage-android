@@ -61,6 +61,10 @@ data class Device(
     val noiseMode: NoiseMode? = null,
     /** Whether conversation awareness is on, once the device has said. */
     val awareness: Boolean? = null,
+    /** The model number AirPods gave over their accessory protocol, such as A3048. */
+    val modelNumber: String? = null,
+    /** The firmware AirPods gave over their accessory protocol, such as 7A305. */
+    val firmware: String? = null,
 ) {
     val isActive: Boolean get() = connected || nearby
     val hasEarbudCells: Boolean get() = cells.any { it.role == Role.LEFT || it.role == Role.RIGHT }
@@ -208,6 +212,10 @@ object Devices {
         }
         lastJson = json
         devices.value = list
+        list.filter { it.modelNumber != null || it.firmware != null }
+            .joinToString("; ") { "…${it.address?.takeLast(5).orEmpty()} model ${it.modelNumber ?: "?"}, firmware ${it.firmware ?: "?"}" }
+            .takeIf { it.isNotEmpty() }
+            ?.let { Diagnostics.aapInfo = it }
         return "list published"
     }
 
@@ -247,6 +255,8 @@ object Devices {
                 }.orEmpty(),
                 noiseMode = device.optString("noise_mode").let(NoiseMode::of),
                 awareness = if (device.has("awareness")) device.getBoolean("awareness") else null,
+                modelNumber = device.stringOrNull("model_number"),
+                firmware = device.stringOrNull("firmware"),
             )
         }
     }

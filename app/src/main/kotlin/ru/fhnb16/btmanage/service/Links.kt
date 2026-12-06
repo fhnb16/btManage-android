@@ -106,6 +106,24 @@ object Links {
     }
 
     /**
+     * Makes a device the one sound and calls go through, on each audio profile service, as
+     * PairFree does. `setActiveDevice` is outside the public interface; on recent Android it
+     * wants a privileged caller. True when at least one service took the request.
+     */
+    fun activate(device: BluetoothDevice): Boolean {
+        var taken = false
+        for (profile in intArrayOf(A2DP, HEADSET, LE_AUDIO, HEARING_AID)) {
+            val proxy = proxies[profile] ?: continue
+            try {
+                val result = proxy.javaClass.getMethod("setActiveDevice", BluetoothDevice::class.java).invoke(proxy, device)
+                if (result == true) taken = true
+            } catch (_: Throwable) {
+            }
+        }
+        return taken
+    }
+
+    /**
      * The codec of the audio link to a device, as "AAC, 44.1 kHz". Null when the device has
      * no audio link or Android does not tell: from Android 13 only privileged applications
      * are told.

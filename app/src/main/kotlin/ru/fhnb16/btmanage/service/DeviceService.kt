@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
@@ -94,6 +95,14 @@ class DeviceService : Service() {
     @Volatile
     private var anyConnected = false
 
+    /**
+     * Whether a paired device that may broadcast its levels is connected: an Apple accessory
+     * or an audio device (Fast Pair). The core takes levels from advertisements only for such
+     * a device, so in the background there is nothing to scan for without one.
+     */
+    @Volatile
+    private var advertiserConnected = false
+
     /** Whether the running scan takes everything, as it may while the application is on screen. */
     private var scanOpen = false
     private var scanStartedAt = 0L
@@ -154,7 +163,16 @@ class DeviceService : Service() {
     /** The loop of the service: scan, read the paired devices, tell the user, save. */
     private suspend fun watch() {
         var tick = 0
+        var skipped = 0
         while (scope.isActive) {
+            // With the application off screen and nothing connected, a pass every half
+            // minute is enough: connections and levels arrive as broadcasts anyway, and each
+            // of those makes a pass of its own.
+            if (!Updates.foreground && !anyConnected && ++skipped < IDLE_EVERY) {
+                delay(TICK_MS)
+                continue
+            }
+            skipped = 0
             gate.withLock {
                 if (tick % SYSTEM_EVERY == 0) readSystemDevices()
                 keepScanning()
@@ -276,6 +294,13 @@ class DeviceService : Service() {
             return
         }
         val open = Updates.foreground
+        if (!open && !advertiserConnected) {
+            // In the background the scan only serves the user's own connected headphones.
+            if (scanning) EventLog.note("scan", "paused: nothing connected broadcasts its levels")
+            stopScan()
+            Diagnostics.scan = "paused in the background: nothing connected broadcasts its levels"
+            return
+        }
         val age = System.currentTimeMillis() - scanStartedAt
         // Not more often than twice a minute: Android refuses applications that restart scans rapidly.
         if (scanning && age > SCAN_SETTLE_MS && (open != scanOpen || age > SCAN_RESTART_MS)) stopScan()
@@ -293,8 +318,11 @@ class DeviceService : Service() {
             null
         } else {
             listOf(
-                // The proximity message can follow another Apple message in the same block.
-                ScanFilter.Builder().setManufacturerData(APPLE, byteArrayOf()).build(),
+                // Only Apple's proximity pairing message, which AirPods and Beats send first
+                // in their block. Every iPhone, watch and Mac around sends other Apple
+                // messages several times a second; matched in the Bluetooth chip, they no
+                // longer wake the phone. The scan on screen still takes everything.
+                ScanFilter.Builder().setManufacturerData(APPLE, byteArrayOf(PROXIMITY_PAIRING), byteArrayOf(-1)).build(),
                 ScanFilter.Builder().setServiceData(FAST_PAIR, byteArrayOf()).build(),
             )
         }
@@ -306,7 +334,7 @@ class DeviceService : Service() {
             scanner.startScan(filters, settings, scanCallback)
             scanning = true
             Diagnostics.scanStarts.incrementAndGet()
-            Diagnostics.scan = if (open) "running, unfiltered, low latency" else "running, filtered, low power"
+            Diagnostics.scan = if (open) "running, unfiltered, low latency" else "running, Apple 07 and Fast Pair only, low power"
             EventLog.note("scan", "started: ${Diagnostics.scan}")
         } catch (error: Throwable) {
             scanning = false
@@ -331,6 +359,7 @@ class DeviceService : Service() {
         val unread = ArrayList<BluetoothDevice>()
         val described = ArrayList<String>()
         var connectedCount = 0
+        var advertiser = false
 
         for (device in bonded) {
             val address = device.address
@@ -396,6 +425,9 @@ class DeviceService : Service() {
             // television has no hands-free link that would carry a level instead.
             val appleAccessory = accessory || named || product in 0..0xFFFF
             if (isConnected && appleAccessory) Aap.keep(this, address)
+            val audio = services.any { it in AUDIO_SERVICES } ||
+                device.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO
+            if (isConnected && (appleAccessory || audio)) advertiser = true
 
             // Devices with Bluetooth LE that Android has no level for are asked directly. The
             // services a dual-mode device lists come from Bluetooth Classic and often leave
@@ -410,6 +442,7 @@ class DeviceService : Service() {
         if (summary != Diagnostics.pairedDevices) EventLog.note("paired", "\n$summary")
         Diagnostics.pairedDevices = summary
         anyConnected = connectedCount > 0
+        advertiserConnected = advertiser
         Devices.setSystemDevices(devices.toString())
         if (unread.isNotEmpty()) gatt.poll(unread)
     }
@@ -490,6 +523,8 @@ class DeviceService : Service() {
             scope.launch {
                 gate.withLock {
                     readSystemDevices()
+                    // Headphones that just connected are listened for at once.
+                    keepScanning()
                     onDevices(Devices.list.value)
                 }
             }
@@ -680,6 +715,9 @@ class DeviceService : Service() {
 
     companion object {
         private const val TICK_MS = 5_000L
+
+        /** In the background with nothing connected, one pass in this many ticks. */
+        private const val IDLE_EVERY = 6
         private const val SYSTEM_EVERY = 6
         private const val SAVE_EVERY = 60
         private const val FACTS_EVERY = 12
@@ -702,6 +740,9 @@ class DeviceService : Service() {
         /** The service of Apple's own accessory protocol, which AirPods and Beats list. */
         private val APPLE_ACCESSORY: java.util.UUID = java.util.UUID.fromString(Aap.ACCESSORY_UUID)
         private val AUDIO_KINDS = setOf("earbuds", "headphones", "headset", "speaker")
+
+        /** Short service identifiers of audio: A2DP, hands-free, headset, LE Audio. */
+        private val AUDIO_SERVICES = setOf(0x110A, 0x110B, 0x111E, 0x111F, 0x1108, 0x1112, 0x184E, 0x1850)
 
         // Broadcasts Android sends about a connected device. They are not in the public
         // interface, but have kept these names for many versions.

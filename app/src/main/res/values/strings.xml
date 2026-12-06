@@ -58,6 +58,7 @@
     <string name="section_info">Details</string>
     <string name="info_type">Type</string>
     <string name="info_model">Model</string>
+    <string name="info_model_number">Model number</string>
     <string name="info_address">Address</string>
     <string name="info_transport">Link</string>
     <string name="transport_classic">Bluetooth Classic</string>
@@ -152,6 +153,8 @@
     <string name="link_asked">Android has been asked. The device may take a few seconds</string>
     <string name="link_no_access">Android lets only system apps connect and disconnect devices. btManage can do it through Shizuku or with root: see Settings, General. Until then, use the Bluetooth settings</string>
     <string name="link_failed">It did not work. The reason is in Settings, About, Diagnostics</string>
+    <string name="action_use_for_sound">Use for sound</string>
+    <string name="sound_no_access">Android lets only system apps choose where sound goes. btManage can do it through Shizuku or with root: see Settings, General. Until then, pick the output in the volume panel</string>
 
     <string name="settings_access">Extended access</string>
     <string name="access_note">Android lets only system apps connect or disconnect a device, read its audio codec, and read the level of each earbud and of the case that it keeps for headphones of many makers. btManage can borrow those rights from Shizuku or from root, and uses them for nothing else</string>

@@ -56,6 +56,7 @@
     <string name="section_info">Сведения</string>
     <string name="info_type">Тип</string>
     <string name="info_model">Модель</string>
+    <string name="info_model_number">Номер модели</string>
     <string name="info_address">Адрес</string>
     <string name="info_transport">Соединение</string>
     <string name="transport_classic">Bluetooth Classic</string>
@@ -146,6 +147,8 @@
     <string name="link_asked">Запрос передан Android. Устройству может понадобиться несколько секунд</string>
     <string name="link_no_access">Android разрешает подключать и отключать устройства только системным приложениям. btManage может делать это через Shizuku или с root: см. «Настройки», «Общие». Пока доступа нет, пользуйтесь настройками Bluetooth</string>
     <string name="link_failed">Не получилось. Причина записана в разделе «Настройки», «О программе», «Диагностика»</string>
+    <string name="action_use_for_sound">Выводить звук сюда</string>
+    <string name="sound_no_access">Android разрешает выбирать, куда идёт звук, только системным приложениям. btManage может делать это через Shizuku или с root: см. «Настройки», «Общие». Пока доступа нет, выбирайте устройство в панели громкости</string>
 
     <string name="settings_access">Расширенный доступ</string>
     <string name="access_note">Подключать и отключать устройства, узнавать аудиокодек и читать заряд каждого наушника и кейса, который Android хранит для наушников многих марок, разрешено только системным приложениям. btManage может получить эти права через Shizuku или root и ни для чего другого их не использует</string>

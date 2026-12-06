@@ -102,6 +102,7 @@ object Aap {
             try {
                 socket.outputStream.write(packet)
                 socket.outputStream.flush()
+                EventLog.note("aap", "$address -> ${EventLog.hex(packet)}")
                 null
             } catch (error: IOException) {
                 forget(address)
@@ -133,14 +134,18 @@ object Aap {
                 }
                 sockets[address] = socket
                 read(address, socket)
-                // The opening, twice over, as LibrePods does it: the AirPods do not always
-                // take it the first time, and the levels come only after it.
-                repeat(2) {
-                    for (kind in intArrayOf(HELLO, FEATURES, NOTIFICATIONS)) {
-                        val packet = Native.aapPacket(kind, 0)?.let(::bytes) ?: continue
-                        socket.outputStream.write(packet)
-                        socket.outputStream.flush()
-                        delay(PACKET_GAP_MS)
+                // The opening, twice over: the AirPods do not always take it the first time,
+                // and the levels come only after it. PairFree, which has seen levels arrive on
+                // AirPods Pro 2 and 3, sends the second round some seconds after the first, not
+                // right behind it; so does this.
+                greet(address, socket)
+                scope.launch {
+                    delay(SECOND_GREETING_MS)
+                    if (sockets[address] !== socket) return@launch
+                    try {
+                        greet(address, socket)
+                    } catch (error: IOException) {
+                        EventLog.note("aap", "$address second opening: ${describe(error)}")
                     }
                 }
                 null
@@ -161,6 +166,17 @@ object Aap {
             Diagnostics.aap = "failed: $failure"
         }
         failure
+    }
+
+    /** Says hello, gives the feature flags and asks for every notification. */
+    private suspend fun greet(address: String, socket: BluetoothSocket) {
+        for (kind in intArrayOf(HELLO, FEATURES, NOTIFICATIONS)) {
+            val packet = Native.aapPacket(kind, 0)?.let(::bytes) ?: continue
+            socket.outputStream.write(packet)
+            socket.outputStream.flush()
+            EventLog.note("aap", "$address -> ${EventLog.hex(packet)}")
+            delay(PACKET_GAP_MS)
+        }
     }
 
     /**
@@ -253,6 +269,7 @@ object Aap {
     private const val COMMAND_AWARENESS = 4
     private const val CONNECT_TIMEOUT_MS = 15_000L
     private const val PACKET_GAP_MS = 200L
+    private const val SECOND_GREETING_MS = 5_000L
     private const val RETRY_MS = 10 * 60 * 1000L
     private const val MAX_QUIET_TRIES = 3
     private const val BUFFER = 1024

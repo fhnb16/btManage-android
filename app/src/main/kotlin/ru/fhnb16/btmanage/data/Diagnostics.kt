@@ -69,6 +69,24 @@ object Diagnostics {
             if (packet.size > 24) " … (${packet.size} bytes)" else ""
     }
 
+    /** Model and firmware the AirPods last named over the accessory protocol. */
+    @Volatile
+    var aapInfo = ""
+
+    /**
+     * Whether this phone's Bluetooth stack is known to let the accessory channel work, by
+     * PairFree's rule: Android 17; a Pixel on Android 16 QPR3, whose builds start with CP1A;
+     * OnePlus, OPPO and realme on Android 16. Only a hint: the channel is tried everywhere.
+     */
+    private fun aapExpected(): String {
+        val maker = Build.MANUFACTURER.lowercase()
+        val sdk = Build.VERSION.SDK_INT
+        val fixed = sdk >= 37 ||
+            (sdk == 36 && maker == "google" && Build.ID.startsWith("CP1A")) ||
+            (sdk == 36 && maker in setOf("oneplus", "oppo", "realme"))
+        return if (fixed) "stack known fixed" else "stack not known fixed"
+    }
+
     /** How the last read of Android's own record of a device went: it takes Shizuku or root. */
     @Volatile
     var metadata = "not tried"
@@ -113,7 +131,7 @@ object Diagnostics {
         val proximityAge = if (received == 0L) "" else ", ${(SystemClock.elapsedRealtime() - received) / 1000} s ago"
         return listOf(
             "btManage ${BuildConfig.VERSION_NAME}, core ${if (Native.available) Native.version() else "missing"}",
-            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}",
+            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}, build ${Build.ID}",
             "scan: $scan, started ${scanStarts.get()} times",
             "advertisements: ${adverts.get()} total, ${appleAdverts.get()} Apple, ${fastPairAdverts.get()} Fast Pair, last $ago",
             "Apple message types: $types",
@@ -126,7 +144,8 @@ object Diagnostics {
             "profile services: ${profiles.ifEmpty { "none" }}",
             "last level event: $lastLevel",
             "Shizuku: ${if (Elevated.shizukuRunning()) (if (Elevated.shizukuGranted()) "allowed" else "running") else "not running"}",
-            "accessory protocol: $aap, $aapPackets packets",
+            "accessory protocol: $aap, $aapPackets packets; ${aapExpected()}",
+            "accessory info: ${aapInfo.ifEmpty { "none" }}",
             aapCodes.toSortedMap().entries.joinToString("\n") { (code, count) ->
                 val name = if (code < 0) "other" else "%02X".format(code)
                 "  $name x${count.get()}: ${aapLast[code].orEmpty()}"

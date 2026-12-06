@@ -13,7 +13,8 @@ import kotlin.system.exitProcess
  * here: there is no `Context`, no permissions of the package, only the rights of whoever
  * started it.
  *
- * Commands: `probe`, `connect <address>`, `disconnect <address>`, `unpair <address>`, `metadata`. The answer
+ * Commands: `probe`, `connect <address>`, `disconnect <address>`, `activate <address>`, `unpair <address>`,
+ * `metadata`. The answer
  * ends in one line, `ok` or `error: ...`, and the exit code says the same.
  *
  * Written without a run on a device.
@@ -39,6 +40,11 @@ object Helper {
         }
         if ((command == "connect" || command == "disconnect") && args.size >= 2) {
             val failure = requestLink(adapter(), args[1], command == "connect")
+            println(if (failure == null) "ok" else "error: $failure")
+            return if (failure == null) 0 else 1
+        }
+        if (command == "activate" && args.size >= 2) {
+            val failure = requestActive(adapter(), args[1])
             println(if (failure == null) "ok" else "error: $failure")
             return if (failure == null) 0 else 1
         }
@@ -135,6 +141,27 @@ internal fun requestLink(adapter: BluetoothAdapter, address: String, connect: Bo
 
     return failures.joinToString("; ")
 }
+
+/**
+ * Asks Android to play sound and take calls through a connected device: what choosing it
+ * in the sound output panel does. Null when Android took the request, otherwise why not.
+ *
+ * `BluetoothAdapter.setActiveDevice(device, ACTIVE_DEVICE_ALL)` is outside the public
+ * interface and wants a privileged caller, from Android 10 on.
+ */
+@SuppressLint("MissingPermission")
+internal fun requestActive(adapter: BluetoothAdapter, address: String): String? = try {
+    val device = adapter.getRemoteDevice(address)
+    val result = BluetoothAdapter::class.java
+        .getMethod("setActiveDevice", BluetoothDevice::class.java, Int::class.javaPrimitiveType)
+        .invoke(adapter, device, ACTIVE_DEVICE_ALL)
+    if (result == true) null else "setActiveDevice: $result"
+} catch (error: Throwable) {
+    describe(error)
+}
+
+/** Sound and calls both, in `BluetoothAdapter.setActiveDevice`. */
+private const val ACTIVE_DEVICE_ALL = 2
 
 /**
  * Asks Android to forget the pairing with a device. Null when Android took the request,

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import ru.fhnb16.btmanage.elevated.removeBond
+import ru.fhnb16.btmanage.elevated.requestActive
 import ru.fhnb16.btmanage.elevated.requestLink
 import ru.fhnb16.btmanage.service.Links
 import ru.fhnb16.btmanage.service.parseCodecs
@@ -78,6 +79,43 @@ object DeviceActions {
         } else {
             LinkOutcome.FAILED to "$way: ${output.text.takeLast(300)}"
         }
+    }
+
+    /**
+     * Sends sound and calls to a connected device, as picking it in the sound output panel
+     * does: as an ordinary application first, on the adapter and on each profile service;
+     * then through Shizuku or root, as for connecting.
+     */
+    suspend fun activate(context: Context, address: String): LinkOutcome = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        val adapter = app.getSystemService(BluetoothManager::class.java)?.adapter
+            ?: return@withContext LinkOutcome.FAILED
+        val refusal = requestActive(adapter, address)
+        val outcome = when {
+            refusal == null -> LinkOutcome.ASKED to "asked as an application"
+            runCatching { Links.activate(adapter.getRemoteDevice(address)) }.getOrDefault(false) ->
+                LinkOutcome.ASKED to "asked on the profile services"
+            else -> {
+                val way = when {
+                    Elevated.shizukuRunning() && Elevated.askShizuku() -> Elevated.Way.SHIZUKU
+                    Settings.current.useRoot -> Elevated.Way.ROOT
+                    else -> null
+                }
+                if (way == null) {
+                    LinkOutcome.NO_ACCESS to "refused ($refusal), no Shizuku or root"
+                } else {
+                    val output = Elevated.run(way, Elevated.helper(app, "activate", address))
+                    when {
+                        output == null -> LinkOutcome.FAILED to "$way could not start the helper"
+                        output.exit == 0 -> LinkOutcome.ASKED to "asked through $way"
+                        else -> LinkOutcome.FAILED to "$way: ${output.text.takeLast(300)}"
+                    }
+                }
+            }
+        }
+        Diagnostics.lastAction = "activate: ${outcome.second}"
+        EventLog.note("action", "activate $address: ${outcome.second}")
+        outcome.first
     }
 
     /**
