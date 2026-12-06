@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import ru.fhnb16.btmanage.quietly
 import ru.fhnb16.btmanage.service.DeviceService
 
 /** A device a search turned up, and how far pairing with it has got. */
@@ -34,6 +35,7 @@ data class Found(
  *
  * Written without a run on a device.
  */
+@SuppressLint("StaticFieldLeak") // It keeps only the application's context.
 object Discovery {
     enum class Phase { IDLE, SEARCHING, DONE, UNAVAILABLE }
 
@@ -118,7 +120,7 @@ object Discovery {
         } catch (_: Throwable) {
         }
         if (registered) {
-            runCatching { application.unregisterReceiver(receiver) }
+            quietly { application.unregisterReceiver(receiver) }
             registered = false
         }
         phaseFlow.value = Phase.IDLE

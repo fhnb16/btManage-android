@@ -19,7 +19,10 @@ val canSign = listOf(keystoreFile, keystorePassword, keyAliasName).none { it.isN
 
 android {
     namespace = "ru.fhnb16.btmanage"
-    compileSdk = 37
+    // Android 17 with its second minor update: the Compose libraries ask for 37.1 or later.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "ru.fhnb16.btmanage"
@@ -84,6 +87,8 @@ dependencies {
     // Android 9 to 12 hide the battery level of a paired device from applications.
     implementation(libs.hiddenapibypass)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Tests of the parts that need no phone: reading advertisements and Android's dumps.
+    testImplementation(libs.kotlin.test.junit)
 }
 
 // The Rust core (btmanage-ffi) is built with cargo-ndk into src/main/jniLibs,

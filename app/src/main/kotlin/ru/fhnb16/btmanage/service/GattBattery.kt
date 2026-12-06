@@ -54,6 +54,8 @@ class GattBattery(
 
     private fun read(device: BluetoothDevice) {
         val gatt = try {
+            // Deprecated in Android 17 for a form only Android 17 has.
+            @Suppress("DEPRECATION")
             device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
         } catch (_: Throwable) {
             null

@@ -95,6 +95,7 @@ object Helper {
     private val METADATA_KEYS = intArrayOf(0, 1, 2, 3, 10, 11, 12, 13, 14, 15, 18, 19)
 
     @Suppress("DEPRECATION")
+    @SuppressLint("PrivateApi") // Caught: without it the adapter may still come.
     private fun adapter(): BluetoothAdapter {
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
         // An application has the Bluetooth module introduced to the framework when it

@@ -5,6 +5,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.ui.window.Dialog
@@ -41,7 +44,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -51,10 +54,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -516,7 +522,7 @@ fun AppTabs(titles: List<String>, selected: Int, scrollable: Boolean = false, on
     if (LocalDesign.current != DesignStyle.MATERIAL) {
         DrawnTabs(titles, selected, scrollable, onSelect)
     } else if (scrollable) {
-        ScrollableTabRow(selectedTabIndex = selected, edgePadding = 16.dp) {
+        PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 16.dp) {
             titles.forEachIndexed { index, title ->
                 Tab(
                     selected = selected == index,
@@ -880,13 +886,22 @@ fun AppTextField(
         else -> RoundedCornerShape(2.dp)
     }
     var focused by remember { mutableStateOf(false) }
+    // The field keeps its own text; it follows [value] when the caller changes it, and tells
+    // the caller of every change the user makes.
+    val state = rememberTextFieldState(value)
+    val current by rememberUpdatedState(value)
+    val report by rememberUpdatedState(onChange)
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { text -> if (text != current) report(text) }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = singleLine,
-            minLines = if (singleLine) 1 else 3,
+            state = state,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 3),
             textStyle = MaterialTheme.typography.bodyMedium.copy(
                 color = scheme.onSurface,
                 fontFamily = if (monospace) FontFamily.Monospace else null,

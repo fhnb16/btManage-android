@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +46,7 @@ import ru.fhnb16.btmanage.data.UpdateState
 import ru.fhnb16.btmanage.data.Updates
 import ru.fhnb16.btmanage.data.WidgetConfig
 import ru.fhnb16.btmanage.data.release
+import ru.fhnb16.btmanage.quietly
 import ru.fhnb16.btmanage.widget.BatteryWidget
 
 /** The settings, one tab per subject: general, appearance, the widget, about. */
@@ -219,7 +221,7 @@ private fun AppearancePage(settings: SettingsData) {
             OptionRow(stringResource(title), stringResource(note), settings.design == value, radio = true) {
                 change { it.copy(design = value) }
                 // The widget follows the design of the application.
-                scope.launch { runCatching { BatteryWidget().updateAll(context) } }
+                scope.launch { quietly { BatteryWidget().updateAll(context) } }
             }
         }
     }
@@ -243,7 +245,7 @@ private fun WidgetPage(devices: List<Device>, settings: SettingsData) {
     // A change is applied to the widgets on the home screen at once.
     fun widget(edit: (WidgetConfig) -> WidgetConfig) {
         Settings.update(context) { it.copy(widget = edit(it.widget)) }
-        scope.launch { runCatching { BatteryWidget().updateAll(context) } }
+        scope.launch { quietly { BatteryWidget().updateAll(context) } }
     }
 
     Section(stringResource(R.string.widget_group_content)) {
@@ -367,7 +369,7 @@ private fun AboutPage(
 private fun DeveloperSection(devices: List<Device>, settings: SettingsData) {
     val context = LocalContext.current
     var console by rememberSaveable { mutableStateOf(false) }
-    var size by remember { mutableStateOf(EventLog.size()) }
+    var size by remember { mutableLongStateOf(EventLog.size()) }
     LaunchedEffect(settings.verboseLog) {
         while (true) {
             size = EventLog.size()
@@ -382,7 +384,7 @@ private fun DeveloperSection(devices: List<Device>, settings: SettingsData) {
         Note(stringResource(R.string.setting_verbose_log_note, (size + 1023) / 1024), Modifier.entry())
         Row(Modifier.entry(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppButton(stringResource(R.string.log_share)) {
-                EventLog.shareIntent(context)?.let { runCatching { context.startActivity(it) } }
+                EventLog.shareIntent(context)?.let { quietly { context.startActivity(it) } }
             }
             AppButton(stringResource(R.string.log_clear), primary = false) {
                 EventLog.clear()
@@ -423,7 +425,7 @@ private fun DiagnosticsSection() {
         Text(report, Modifier.entry(), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         Box(Modifier.entry()) {
             AppButton(stringResource(R.string.diagnostics_copy), primary = false) {
-                runCatching {
+                quietly {
                     context.getSystemService(ClipboardManager::class.java)
                         ?.setPrimaryClip(ClipData.newPlainText("btManage", report))
                 }

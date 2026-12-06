@@ -29,6 +29,7 @@ import android.os.IBinder
 import android.os.ParcelUuid
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ import ru.fhnb16.btmanage.data.EventLog
 import ru.fhnb16.btmanage.data.Settings
 import ru.fhnb16.btmanage.data.ShareHub
 import ru.fhnb16.btmanage.data.Updates
+import ru.fhnb16.btmanage.quietly
 import ru.fhnb16.btmanage.ui.DeviceText
 import ru.fhnb16.btmanage.widget.BatteryWidget
 import java.util.concurrent.atomic.AtomicInteger
@@ -154,7 +156,7 @@ class DeviceService : Service() {
         running = false
         stopScan()
         gatt.close()
-        runCatching { unregisterReceiver(receiver) }
+        quietly { unregisterReceiver(receiver) }
         Devices.save()
         scope.cancel()
         super.onDestroy()
@@ -163,7 +165,8 @@ class DeviceService : Service() {
     /** The loop of the service: scan, read the paired devices, tell the user, save. */
     private suspend fun watch() {
         var tick = 0
-        var skipped = 0
+        // The first pass comes at once, whatever the state.
+        var skipped = IDLE_EVERY
         while (scope.isActive) {
             // With the application off screen and nothing connected, a pass every half
             // minute is enough: connections and levels arrive as broadcasts anyway, and each
@@ -182,7 +185,7 @@ class DeviceService : Service() {
             // What Android itself knows about the connected devices, where Shizuku or root
             // lets the application read it.
             if (tick % FACTS_EVERY == 1 && anyConnected) {
-                scope.launch { runCatching { DeviceFacts.refresh(this@DeviceService) } }
+                scope.launch { quietly { DeviceFacts.refresh(this@DeviceService) } }
             }
             if (tick % SAVE_EVERY == SAVE_EVERY - 1) Devices.save()
             checkForUpdate()
@@ -344,7 +347,7 @@ class DeviceService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun stopScan() {
-        if (scanning) runCatching { adapter?.bluetoothLeScanner?.stopScan(scanCallback) }
+        if (scanning) quietly { adapter?.bluetoothLeScanner?.stopScan(scanCallback) }
         scanning = false
     }
 
@@ -516,7 +519,7 @@ class DeviceService : Service() {
                     if (address != null && indicator == 2) noteLevel(address, value, "hands-free indicator")
                 }
                 BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT -> {
-                    if (address != null) runCatching { onHeadsetEvent(address, intent) }
+                    if (address != null) quietly { onHeadsetEvent(address, intent) }
                 }
             }
             // Bonding, the adapter switching on or off, and all of the above change the list.
@@ -550,7 +553,7 @@ class DeviceService : Service() {
             // "vendor-product-version", in hexadecimal.
             "+XAPL" -> {
                 val product = (arguments.getOrNull(0) as? String)?.split('-')?.getOrNull(1)?.toIntOrNull(16)
-                if (product != null) appleProducts.edit().putInt(address, product).apply()
+                if (product != null) appleProducts.edit { putInt(address, product) }
             }
             // A count, then pairs of key and value. Key 1 is the battery, in tenths from 0 to 9.
             "+IPHONEACCEV" -> {
@@ -635,7 +638,7 @@ class DeviceService : Service() {
         } + settings.widget + settings.design
         if (signature != widgetSignature) {
             widgetSignature = signature
-            runCatching { BatteryWidget().updateAll(this) }
+            quietly { BatteryWidget().updateAll(this) }
         }
     }
 
@@ -679,7 +682,7 @@ class DeviceService : Service() {
             .setContentIntent(openApp(null))
             .setAutoCancel(true)
             .build()
-        runCatching { notifications().notify(NOTICE_ID, notification) }
+        quietly { notifications().notify(NOTICE_ID, notification) }
     }
 
     private fun statusNotification(text: String): Notification =

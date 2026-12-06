@@ -164,7 +164,6 @@
     <string name="diagnostics_copy">Скопировать</string>
 
     <string name="action_add_device">Добавить устройство</string>
-    <string name="action_open_app">Открыть приложение</string>
     <string name="action_close">Закрыть</string>
     <string name="pair_hint">Переведите устройство в режим сопряжения и держите его рядом</string>
     <string name="pair_searching">Идёт поиск</string>
@@ -228,19 +227,14 @@
     <string name="share_this_device">Это устройство</string>
     <string name="share_not_running">Обмен не запустился: нет сети или нет библиотеки ядра</string>
     <string name="share_receive">Принимать файлы и текст от связанных устройств</string>
-    <string name="share_note">Ниже появятся другие телефоны и компьютеры с btManage в той же сети Wi-Fi. Шифрования пока нет: включайте приём только в сети, которой доверяете</string>
     <string name="share_peers">Устройства в сети</string>
     <string name="share_no_peers">Других btManage пока не слышно. Сеть, которая изолирует устройства друг от друга (так устроены многие общественные), ничего не пропустит; адрес, введённый ниже вручную, всё же может сработать</string>
     <string name="share_address">Адрес в виде ip:порт</string>
     <string name="share_send">Отправить</string>
     <string name="share_text">Текст</string>
-    <string name="share_send_text">Отправить текст</string>
-    <string name="share_send_file">Отправить файл</string>
     <string name="share_history">Отправлено и получено</string>
     <string name="share_kind_text">Текст</string>
     <string name="share_received">%1$s от %2$s</string>
-    <string name="share_sent">%1$s для %2$s</string>
-    <string name="share_failed">Не отправлено, %1$s: %2$s</string>
     <string name="share_open">Открыть</string>
     <string name="share_pass_on">Переслать</string>
     <string name="send_title">Отправить</string>

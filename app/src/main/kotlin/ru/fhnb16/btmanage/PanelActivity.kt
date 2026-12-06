@@ -119,7 +119,7 @@ abstract class PanelActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            blurListener?.let { listener -> runCatching { windowManager.removeCrossWindowBlurEnabledListener(listener) } }
+            blurListener?.let { listener -> quietly { windowManager.removeCrossWindowBlurEnabledListener(listener) } }
         }
         moving?.cancel()
         velocity?.recycle()

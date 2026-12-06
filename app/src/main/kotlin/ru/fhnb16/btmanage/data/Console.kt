@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import ru.fhnb16.btmanage.quietly
 import ru.fhnb16.btmanage.service.Aap
 import ru.fhnb16.btmanage.service.Links
 import java.io.IOException
@@ -204,7 +205,7 @@ object Console {
         runCatching {
             ContextCompat.registerReceiver(context, receiver, IntentFilter(BluetoothDevice.ACTION_UUID), ContextCompat.RECEIVER_EXPORTED)
             note(if (device.fetchUuidsWithSdp()) "SDP: asked" else "SDP: refused")
-            main.postDelayed({ runCatching { context.unregisterReceiver(receiver) } }, SDP_WAIT_MS)
+            main.postDelayed({ quietly { context.unregisterReceiver(receiver) } }, SDP_WAIT_MS)
         }.onFailure { note("SDP: ${it.javaClass.simpleName}: ${it.message}") }
     }
 
@@ -263,6 +264,8 @@ object Console {
         note("GATT: connecting to $address")
         state.value = "GATT $address: connecting"
         gatt = try {
+            // Deprecated in Android 17 for a form only Android 17 has.
+            @Suppress("DEPRECATION")
             device.connectGatt(context.applicationContext, false, callback, BluetoothDevice.TRANSPORT_LE)
         } catch (error: Throwable) {
             note("GATT: ${error.javaClass.simpleName}: ${error.message}")
@@ -351,7 +354,7 @@ object Console {
                 // The largest packets the device takes, then its services.
                 enqueue { gatt.requestMtu(MAX_MTU) }
                 enqueue { gatt.discoverServices() }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) enqueue { gatt.readPhy(); true }
+                enqueue { gatt.readPhy(); true }
             } else {
                 synchronized(queue) {
                     queue.clear()
@@ -525,14 +528,14 @@ object Console {
             busySince = 0L
         }
         gatt?.let {
-            runCatching {
+            quietly {
                 it.disconnect()
                 it.close()
             }
         }
         gatt = null
         found.value = emptyList()
-        socket?.let { runCatching { it.close() } }
+        socket?.let { quietly { it.close() } }
         socket = null
         state.value = ""
     }

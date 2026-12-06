@@ -1,6 +1,7 @@
 package ru.fhnb16.btmanage.data
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -119,7 +120,7 @@ object Settings {
     fun update(context: Context, change: (SettingsData) -> SettingsData) {
         val next = change(data.value)
         data.value = next
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().apply {
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit {
             putBoolean("notifyArrival", next.notifyArrival)
             putBoolean("notifyLow", next.notifyLow)
             putInt("lowThreshold", next.lowThreshold)
@@ -144,6 +145,6 @@ object Settings {
             putString("widget.accent", next.widget.accent)
             putString("widget.theme", next.widget.theme)
             putStringSet("widget.devices", next.widget.devices)
-        }.apply()
+        }
     }
 }

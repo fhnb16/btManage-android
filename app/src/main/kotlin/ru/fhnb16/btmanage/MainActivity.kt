@@ -158,7 +158,7 @@ private fun App(requested: String?, listAsked: Int, pageAsked: String?, pageShow
     }
     val askInstallAccess: () -> Unit = {
         Settings.update(context) { it.copy(installAsked = true) }
-        runCatching { installAccess.launch(Updates.permissionIntent(context)) }
+        quietly { installAccess.launch(Updates.permissionIntent(context)) }
     }
     val startUpdate: () -> Unit = {
         if (Updates.canInstall(context)) scope.launch { Updates.install(context) } else askInstallAccess()

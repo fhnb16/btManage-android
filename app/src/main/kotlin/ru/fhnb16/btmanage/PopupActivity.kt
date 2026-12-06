@@ -80,7 +80,7 @@ class PopupActivity : PanelActivity() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(MainActivity.EXTRA_DEVICE, deviceId)
             .putExtra(MainActivity.EXTRA_PAGE, page)
-        runCatching { startActivity(intent) }
+        quietly { startActivity(intent) }
         finishNow()
     }
 }

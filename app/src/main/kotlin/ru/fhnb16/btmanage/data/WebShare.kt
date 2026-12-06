@@ -25,6 +25,7 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.SecureRandom
 import java.util.concurrent.Executors
+import ru.fhnb16.btmanage.quietly
 
 /** A file this phone offers to browsers. */
 data class Offered(val id: String, val uri: Uri, val name: String, val size: Long)
@@ -91,7 +92,7 @@ object WebShare {
 
     @Synchronized
     fun stop() {
-        runCatching { server?.close() }
+        quietly { server?.close() }
         server = null
         runningFlow.value = false
         addressesFlow.value = emptyList()
@@ -116,7 +117,7 @@ object WebShare {
         val resolver = context.contentResolver
         val added = uris.mapNotNull { uri ->
             // Keep reading the file after the picker is gone.
-            runCatching {
+            quietly {
                 resolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             val (name, size) = runCatching {
@@ -147,9 +148,11 @@ object WebShare {
                 }
             }.getOrNull() ?: "file"
             val copy = unique(folder, safeName(name))
-            runCatching {
+            // No stream, or a copy that failed: the item is left out.
+            val copied = runCatching {
                 resolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
-            }.getOrNull() ?: return@mapNotNull null
+            }.getOrNull()
+            if (copied == null) return@mapNotNull null
             Offered(newId(), Uri.fromFile(copy), copy.name, copy.length())
         }
         offeredFlow.value = offeredFlow.value + copies
@@ -185,7 +188,7 @@ object WebShare {
 
     private fun serve(client: Socket) {
         client.use {
-            runCatching {
+            quietly {
                 client.soTimeout = TIMEOUT_MS
                 val input = BufferedInputStream(client.getInputStream())
                 val output = client.getOutputStream()

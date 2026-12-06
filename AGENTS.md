@@ -48,7 +48,10 @@ There is no NDK on the maintainer's machine, so the Rust part builds in CI only.
 ```
 ./gradlew :app:assembleDebug -Pbtmanage.skipRust=true
 ./gradlew :app:assembleRelease -Pbtmanage.skipRust=true      also runs lint
+./gradlew :app:testDebugUnitTest -Pbtmanage.skipRust=true    unit tests, also run in CI
 ```
+
+Unit tests live in `app/src/test` and cover what runs without a phone: reading advertisements and Android's dumps. Code that can be written as a plain function of its input belongs there with a test.
 
 An APK built this way has no core library and shows "The core library is missing"; it proves that the code compiles and packages, nothing more. After a change to the JNI surface, compile the core for Android: in `btManage-core`, `cargo clippy -p btmanage-ffi --target aarch64-linux-android -- -D warnings`.
 

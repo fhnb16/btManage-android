@@ -45,6 +45,7 @@ import ru.fhnb16.btmanage.data.WebShare
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import ru.fhnb16.btmanage.quietly
 
 /** Where something is to go: a device heard on the network, or an address typed in. */
 internal data class Target(val name: String, val address: String)
@@ -188,7 +189,7 @@ fun ShareScreen(settings: SettingsData, modifier: Modifier = Modifier) {
                     AppButton(stringResource(R.string.web_offer)) { pickOffered.launch(arrayOf("*/*")) }
                     webAddresses.firstOrNull()?.let { address ->
                         AppButton(stringResource(R.string.diagnostics_copy), primary = false) {
-                            runCatching {
+                            quietly {
                                 context.getSystemService(ClipboardManager::class.java)
                                     ?.setPrimaryClip(ClipData.newPlainText("btManage", address))
                             }
@@ -287,7 +288,7 @@ private fun HistoryRow(context: Context, item: ShareItem, onPair: () -> Unit) {
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (text != null) {
                     AppButton(stringResource(R.string.diagnostics_copy), primary = false) {
-                        runCatching {
+                        quietly {
                             context.getSystemService(ClipboardManager::class.java)
                                 ?.setPrimaryClip(ClipData.newPlainText("btManage", text))
                         }
@@ -351,5 +352,5 @@ private fun openFile(context: Context, file: File, action: String) {
     val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
     val intent = Intent(action).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     if (action == Intent.ACTION_SEND) intent.setType(type).putExtra(Intent.EXTRA_STREAM, uri) else intent.setDataAndType(uri, type)
-    runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+    quietly { context.startActivity(Intent.createChooser(intent, null)) }
 }

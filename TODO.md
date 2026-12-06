@@ -12,6 +12,10 @@ Written after reading PairFree (GPL-3.0, so its code is not taken; only what it 
   - in the background the scan stops while nothing that broadcasts its levels (an Apple accessory, an audio device) is connected;
   - in the background it takes only Apple message `07` and Fast Pair, matched in the Bluetooth chip, no longer every message of every iPhone around. If levels from advertisements now come only with the application on screen, an AirPods block that does not start with `07` is why;
   - with the application off screen and nothing connected, a pass every 30 s instead of 5 s.
+- 0.11.1: with the application off screen the service makes its first pass at once after a start (after a reboot, too), not 25 s later; lint warnings cleared (unused strings and animations, a manifest that let televisions without Wi-Fi or GPS install it); Gradle 9.9.3, AGP 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00, compiled against Android 37.2. No compiler warnings. To try:
+  - every text field (the console, sharing by address, the pairing code): typing, and text the application puts in, such as a template in the console. `AppTextField` now keeps its text in a `TextFieldState`, which the new Compose asks for;
+  - the device list in the Material You design, which moved to the new `ListItem`.
+- Left on purpose: hiddenapibypass 6.x, a new major version under the AAP channel, not to be changed before the channel is seen working on a phone.
 - Still open on that Samsung: AirPods levels did not show after 0.10.2 either. The diagnostics text from that phone, AirPods connected and in the ears, the application on screen for a minute, is what tells why.
 
 ## First: AirPods levels over the accessory protocol

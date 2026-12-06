@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.ConnectivityManager
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import btmanage.core.Native
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +24,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import ru.fhnb16.btmanage.quietly
 
 /** A release newer than the installed version. */
 data class UpdateInfo(
@@ -93,7 +94,7 @@ object Updates {
     /** The system screen where the user lets this application install packages. */
     fun permissionIntent(context: Context): Intent = Intent(
         android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-        Uri.parse("package:${context.packageName}"),
+        "package:${context.packageName}".toUri(),
     )
 
     /** Whether the connection is one where a download costs the user money or quota. */
@@ -285,7 +286,7 @@ object Updates {
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        runCatching { manager.notify(NOTIFICATION_ID, notification) }
+        quietly { manager.notify(NOTIFICATION_ID, notification) }
     }
 }
 

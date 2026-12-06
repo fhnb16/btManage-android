@@ -1,7 +1,7 @@
 [versions]
-agp = "9.5.1"
-kotlin = "2.4.21"
-composeBom = "2026.09.00"
+agp = "9.5.3"
+kotlin = "2.5.0"
+composeBom = "2026.12.00"
 activityCompose = "1.13.0"
 coreKtx = "1.19.1"
 glance = "1.2.0"
@@ -9,6 +9,7 @@ shizuku = "13.1.5"
 hiddenApiBypass = "4.3"
 
 [libraries]
+kotlin-test-junit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
 shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
 shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
 hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenApiBypass" }

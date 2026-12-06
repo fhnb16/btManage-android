@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- The launcher icon stays under -v26: without the qualifier the resource linker
+         loses ic_launcher, minimum version 26 notwithstanding. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+    <!-- The Android TV banner is drawn once, at its own size, on the home screen row. -->
+    <issue id="VectorRaster">
+        <ignore path="src/main/res/drawable/tv_banner.xml" />
+    </issue>
+</lint>

@@ -2,6 +2,7 @@ package ru.fhnb16.btmanage.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.edit
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.OpenableColumns
@@ -20,6 +21,7 @@ import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.UUID
+import ru.fhnb16.btmanage.quietly
 
 /** Another btManage on the local network. [trusted]: paired, items go both ways. */
 data class Peer(val id: String, val name: String, val platform: String, val address: String, val trusted: Boolean)
@@ -97,7 +99,7 @@ object ShareHub {
             return
         }
         handle = started
-        runCatching {
+        quietly {
             for (id in store.getStringSet(TRUSTED, emptySet()).orEmpty()) Native.shareTrust(started, id)
         }
         runningFlow.value = true
@@ -205,7 +207,7 @@ object ShareHub {
             val array = JSONArray(json)
             List(array.length()) { array.getString(it) }.toSet()
         }.getOrNull() ?: return
-        prefs?.edit()?.putStringSet(TRUSTED, ids)?.apply()
+        prefs?.edit { putStringSet(TRUSTED, ids) }
     }
 
     /** Puts an item that came another way, such as from a browser (`WebShare`), into the history. */
@@ -257,7 +259,7 @@ object ShareHub {
 
     /** A stable identifier of this installation, so the others can tell it from another. */
     private fun installationId(prefs: android.content.SharedPreferences): String =
-        prefs.getString("id", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("id", it).apply() }
+        prefs.getString("id", null) ?: UUID.randomUUID().toString().also { prefs.edit { putString("id", it) } }
 
     /** The name the user gave the phone, else its model. */
     private fun deviceName(context: Context): String =

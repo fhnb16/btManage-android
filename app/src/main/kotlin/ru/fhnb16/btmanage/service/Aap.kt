@@ -24,6 +24,7 @@ import ru.fhnb16.btmanage.data.EventLog
 import ru.fhnb16.btmanage.data.NoiseMode
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import ru.fhnb16.btmanage.quietly
 
 /**
  * The channel AirPods keep for Apple's accessory protocol (AAP): an L2CAP channel of
@@ -70,7 +71,7 @@ object Aap {
 
     /** The device went away: the channel went with it, and the next connection starts afresh. */
     fun forget(address: String) {
-        sockets.remove(address)?.let { runCatching { it.close() } }
+        sockets.remove(address)?.let { quietly { it.close() } }
         failures.remove(address)
         links.value = links.value - address
     }
@@ -125,7 +126,7 @@ object Aap {
                 // A socket that does not connect is closed after a while, which ends the wait.
                 val watchdog = scope.launch {
                     delay(CONNECT_TIMEOUT_MS)
-                    runCatching { socket.close() }
+                    quietly { socket.close() }
                 }
                 try {
                     socket.connect()
@@ -160,7 +161,7 @@ object Aap {
             Diagnostics.aap = "open to …${address.takeLast(5)}"
         } else {
             // A channel that opened but failed during the opening is closed again.
-            sockets.remove(address)?.let { runCatching { it.close() } }
+            sockets.remove(address)?.let { quietly { it.close() } }
             failures[address] = (failures[address] ?: 0) + 1
             set(address, Link(State.FAILED, failure))
             Diagnostics.aap = "failed: $failure"
@@ -233,7 +234,7 @@ object Aap {
             } catch (_: IOException) {
             }
             if (sockets.remove(address, socket)) {
-                runCatching { socket.close() }
+                quietly { socket.close() }
                 links.value = links.value - address
             }
         }.apply {

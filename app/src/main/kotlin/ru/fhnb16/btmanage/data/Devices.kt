@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import ru.fhnb16.btmanage.quietly
 
 enum class Role { LEFT, RIGHT, CASE, MAIN }
 
@@ -110,7 +111,7 @@ object Devices {
         if (devices.value.isEmpty()) {
             // The list as it was when the application last ran, until fresh data arrives.
             runCatching { File(dir, SNAPSHOT_FILE).readText() }.getOrNull()?.let { cached ->
-                runCatching { devices.value = parse(cached).map { it.copy(connected = false, nearby = false) } }
+                quietly { devices.value = parse(cached).map { it.copy(connected = false, nearby = false) } }
             }
         }
         if (hub == 0L && Native.available) {
@@ -182,8 +183,8 @@ object Devices {
     /** Writes what the core remembers and the current list to disk. */
     fun save() {
         val dir = filesDir ?: return
-        call { Native.hubExport(it) }?.let { state -> runCatching { File(dir, STATE_FILE).writeText(state) } }
-        runCatching { File(dir, SNAPSHOT_FILE).writeText(lastJson ?: return) }
+        call { Native.hubExport(it) }?.let { state -> quietly { File(dir, STATE_FILE).writeText(state) } }
+        quietly { File(dir, SNAPSHOT_FILE).writeText(lastJson ?: return) }
     }
 
     @Volatile

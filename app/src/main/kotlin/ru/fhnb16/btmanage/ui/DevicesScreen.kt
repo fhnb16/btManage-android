@@ -3,6 +3,7 @@ package ru.fhnb16.btmanage.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +47,7 @@ import ru.fhnb16.btmanage.data.EventLog
 import ru.fhnb16.btmanage.data.FastPairRing
 import ru.fhnb16.btmanage.data.LinkOutcome
 import ru.fhnb16.btmanage.data.NoiseMode
+import ru.fhnb16.btmanage.quietly
 import ru.fhnb16.btmanage.service.Aap
 import ru.fhnb16.btmanage.data.Settings
 import ru.fhnb16.btmanage.data.SettingsData
@@ -130,7 +133,7 @@ private fun sendOverBluetooth(context: Context, uri: Uri) {
     EventLog.note("share", "send over Bluetooth: $type")
     val direct = Intent(send).setPackage("com.android.bluetooth")
     val started = runCatching { context.startActivity(direct) }.isSuccess
-    if (!started) runCatching { context.startActivity(Intent.createChooser(send, null)) }
+    if (!started) quietly { context.startActivity(Intent.createChooser(send, null)) }
 }
 
 /** A device in the list: a list item in Material, a card in Fluent, a row over a divider in the historical designs. */
@@ -159,10 +162,11 @@ private fun DeviceRow(device: Device, settings: SettingsData, onClick: () -> Uni
         ListItem(
             modifier = Modifier.pressable(onClick = onClick),
             leadingContent = { StatusDot(device) },
-            headlineContent = { Text(name, maxLines = 1) },
             supportingContent = { Text(summary) },
             trailingContent = level,
-        )
+        ) {
+            Text(name, maxLines = 1)
+        }
         return
     }
 
@@ -200,7 +204,7 @@ fun UpdateBanner(update: UpdateState, onInstall: () -> Unit, modifier: Modifier 
     val context = LocalContext.current
     val release = update.release ?: return
     val openPage = {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.pageUrl))) }
+        quietly { context.startActivity(Intent(Intent.ACTION_VIEW, release.pageUrl.toUri())) }
         Unit
     }
 
@@ -403,7 +407,7 @@ private fun FindDialog(deviceId: String, onDismiss: () -> Unit) {
     val devices by Devices.list.collectAsState()
     val rssi = devices.firstOrNull { it.id == deviceId }?.rssi
     var previous by remember { mutableStateOf<Int?>(null) }
-    var trend by remember { mutableStateOf(0) }
+    var trend by remember { mutableIntStateOf(0) }
     LaunchedEffect(rssi) {
         val last = previous
         if (rssi != null && last != null) {
@@ -466,7 +470,7 @@ private fun BluetoothTextDialog(onDismiss: () -> Unit, onSend: (String) -> Unit)
 private fun sendTextOverBluetooth(context: Context, text: String) {
     val folder = java.io.File(context.cacheDir, "share").apply { mkdirs() }
     val file = java.io.File(folder, "btManage-${System.currentTimeMillis()}.txt")
-    runCatching { file.writeText(text) }.getOrNull() ?: return
+    if (runCatching { file.writeText(text) }.isFailure) return
     val uri = runCatching {
         androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
     }.getOrNull() ?: return
@@ -599,7 +603,7 @@ private fun LinkActions(device: Device, address: String) {
             }
         }
         AppButton(stringResource(R.string.action_bluetooth_settings), primary = false) {
-            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+            quietly { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
         }
     }
 
