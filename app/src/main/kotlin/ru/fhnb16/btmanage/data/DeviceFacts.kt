@@ -1,6 +1,7 @@
 package ru.fhnb16.btmanage.data
 
 import android.content.Context
+import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,11 @@ object DeviceFacts {
     private val busy = AtomicBoolean()
 
     suspend fun refresh(context: Context) = withContext(Dispatchers.IO) {
+        // BluetoothDevice.getMetadata came with Android 10: before it the helper can only fail.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Diagnostics.metadata = "not kept before Android 10"
+            return@withContext
+        }
         val way = Elevated.ready(Settings.current)
         if (way == null) {
             Diagnostics.metadata = "needs Shizuku or root"

@@ -258,6 +258,9 @@ class DeviceService : Service() {
         }
         if (proximity != null) {
             Diagnostics.appleAdverts.incrementAndGet()
+            if (proximity.size > 2 && proximity[1] == PROXIMITY_LENGTH && proximity[2] == PROXIMITY_STATUS) {
+                Diagnostics.statusMessages.incrementAndGet()
+            }
             val outcome = Devices.advertisement(address, result.rssi, Devices.ADV_MANUFACTURER, APPLE, proximity)
             Diagnostics.lastProximityAt = SystemClock.elapsedRealtime()
             Diagnostics.lastProximity = proximity.take(10).joinToString(" ") { "%02X".format(it) } +
@@ -325,7 +328,13 @@ class DeviceService : Service() {
                 // in their block. Every iPhone, watch and Mac around sends other Apple
                 // messages several times a second; matched in the Bluetooth chip, they no
                 // longer wake the phone. The scan on screen still takes everything.
-                ScanFilter.Builder().setManufacturerData(APPLE, byteArrayOf(PROXIMITY_PAIRING), byteArrayOf(-1)).build(),
+                // Of those, only the status broadcast (prefix 01): the pair sends the same type
+                // with other prefixes while it waits to be paired or connects, without levels.
+                ScanFilter.Builder().setManufacturerData(
+                    APPLE,
+                    byteArrayOf(PROXIMITY_PAIRING, PROXIMITY_LENGTH, PROXIMITY_STATUS),
+                    byteArrayOf(-1, -1, -1),
+                ).build(),
                 ScanFilter.Builder().setServiceData(FAST_PAIR, byteArrayOf()).build(),
             )
         }
@@ -736,6 +745,8 @@ class DeviceService : Service() {
         private const val APPLE = 0x004C
         private const val PLANTRONICS = 0x0055
         private const val PROXIMITY_PAIRING: Byte = 0x07
+        private const val PROXIMITY_LENGTH: Byte = 0x19
+        private const val PROXIMITY_STATUS: Byte = 0x01
         private const val FAST_PAIR_UUID = 0xFE2C
         private const val BATTERY_SERVICE_UUID = 0x180F
         private val FAST_PAIR: ParcelUuid = ParcelUuid.fromString("0000fe2c-0000-1000-8000-00805f9b34fb")

@@ -32,6 +32,12 @@ object Diagnostics {
     /** Messages of Apple devices among the advertisements, by type. 07 carries the levels. */
     val appleTypes = ConcurrentHashMap<Int, AtomicInteger>()
 
+    /**
+     * Messages of type 07 with prefix 01, the only ones that carry levels. The others are
+     * the pairing mode (prefix 00) and the message on connect (prefix 07).
+     */
+    val statusMessages = AtomicInteger()
+
     /** The start of the last message with levels, and how loud it was. */
     @Volatile
     var lastProximity = "none"
@@ -134,9 +140,17 @@ object Diagnostics {
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}, build ${Build.ID}",
             "scan: $scan, started ${scanStarts.get()} times",
             "advertisements: ${adverts.get()} total, ${appleAdverts.get()} Apple, ${fastPairAdverts.get()} Fast Pair, last $ago",
-            "Apple message types: $types",
+            "Apple message types: $types; status broadcasts (07 19 01): ${statusMessages.get()}",
             "last Apple proximity message: $lastProximity$proximityAge",
             "list: ${list.size} devices, $withLevels with levels, $fromAdverts from advertisements",
+            // Which device the levels went to: a paired one or one of its own ("apple-…").
+            list.filter { it.cells.isNotEmpty() }.joinToString("\n") { device ->
+                val kind = if (device.paired) "paired" else device.id
+                val cells = device.cells.joinToString(", ") { cell ->
+                    "${cell.role.name.lowercase()} ${cell.percent} ${cell.source} ${cell.ageMs / 1000} s"
+                }
+                "  ${device.name} ($kind, ${device.model ?: "model unknown"}): $cells"
+            }.ifEmpty { "  (no levels)" },
             "last list decoding error: $lastSnapshotError",
             "paired: $paired, connected: $connected",
             pairedDevices.ifEmpty { "  (none read yet)" },

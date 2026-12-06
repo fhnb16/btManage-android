@@ -3,6 +3,7 @@ package ru.fhnb16.btmanage.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -615,8 +616,10 @@ private fun LinkActions(device: Device, address: String) {
     }
     if (message != null) Note(stringResource(message))
 
+    // Before Android 9 only one audio device is connected at a time, and it is the one that
+    // plays: there is nothing to switch, and no setActiveDevice to switch it with.
     val sound = device.profiles.any { it == "A2DP" || it == "HFP" || it == "LE Audio" }
-    if (device.connected && sound) SoundAction(device, address)
+    if (device.connected && sound && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) SoundAction(device, address)
 }
 
 /** Sends sound and calls to a connected audio device, as the sound output panel does. */

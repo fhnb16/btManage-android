@@ -1,5 +1,17 @@
 # To do: Android
 
+## 0.11.2: after a log from Android 8.1 (rockchip px30_evb), core 0.6.1
+
+What the log showed: no hands-free profile service on that unit (`profile services: 2, 4`), so Android itself has no level; AAP refused at once (old stack); AirPods 4 ANC, fully charged, came out as one earbud at 40 %, read from message `07 19 07…`, which they send from their own address as they connect. AirPods 2 sent only the pairing-mode message `07 0F 00…`. Built, not run on a device. To try:
+
+- The core reads levels only from the status broadcast, prefix `01` (as CAPod does). The wrong 40 % is gone; the diagnostics count the status broadcasts ("status broadcasts (07 19 01)"). If that count stays 0 with the AirPods out of the case and the lid open, the pair does not broadcast its levels to that phone at all.
+- The background scan wakes the phone only for `07 19 01`.
+- The diagnostics list each device that has levels: its name, paired or not, each level with its source and age.
+- "Use for sound" is not shown before Android 9, where one audio device plays at a time and there is no `setActiveDevice`.
+- Android's record is not read before Android 10 (no `getMetadata`): no helper through Shizuku every few passes for nothing.
+- A wrong level remembered before 0.11.2 stays, dimmed, until it ages out or the device is forgotten.
+- Not done: the true levels, in steps of 1 %, are in the encrypted last 16 bytes of the status broadcast (AES-128, key `ENC_KEY` that the pair hands over AAP, request `04 00 04 00 30 00 05 00`; LibrePods and CAPod use it). It needs one working AAP channel to fetch the key.
+
 ## 0.11.0: after PairFree; battery use
 
 Written after reading PairFree (GPL-3.0, so its code is not taken; only what it says about the protocol), which has seen levels over AAP on AirPods Pro 2, Pro 3 and Max 2. Built, not run on a device. To try:
