@@ -384,7 +384,14 @@ private fun optionLabel(word: String): Int? = when (word) {
     "lounge" -> R.string.maker_option_lounge
     "pop" -> R.string.maker_option_pop
     "rock" -> R.string.maker_option_rock
-    "r_and_b" -> R.string.maker_option_r_and_b
+    "r_and_b", "rnb" -> R.string.maker_option_r_and_b
+    "latin" -> R.string.maker_option_latin
+    "piano" -> R.string.maker_option_piano
+    "small_speakers" -> R.string.maker_option_small_speakers
+    "soundcore_signature" -> R.string.maker_option_soundcore_signature
+    "spoken_word" -> R.string.maker_option_spoken_word
+    "treble_booster" -> R.string.maker_option_treble_boost
+    "treble_reducer" -> R.string.maker_option_treble_reducer
     "studio" -> R.string.maker_option_studio
     "neutral" -> R.string.maker_option_neutral
     "immersive" -> R.string.maker_option_immersive

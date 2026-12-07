@@ -537,6 +537,12 @@
     <string name="maker_option_pop">Поп</string>
     <string name="maker_option_rock">Рок</string>
     <string name="maker_option_r_and_b">R&amp;B</string>
+    <string name="maker_option_latin">Латино</string>
+    <string name="maker_option_piano">Фортепиано</string>
+    <string name="maker_option_small_speakers">Маленькие динамики</string>
+    <string name="maker_option_soundcore_signature">Soundcore Signature</string>
+    <string name="maker_option_spoken_word">Речь</string>
+    <string name="maker_option_treble_reducer">Меньше высоких</string>
     <string name="maker_option_studio">Студия</string>
     <string name="maker_option_neutral">Нейтральный</string>
     <string name="maker_option_immersive">Объёмный</string>

@@ -544,6 +544,12 @@
     <string name="maker_option_pop">Pop</string>
     <string name="maker_option_rock">Rock</string>
     <string name="maker_option_r_and_b">R&amp;B</string>
+    <string name="maker_option_latin">Latin</string>
+    <string name="maker_option_piano">Piano</string>
+    <string name="maker_option_small_speakers">Small speakers</string>
+    <string name="maker_option_soundcore_signature">Soundcore Signature</string>
+    <string name="maker_option_spoken_word">Spoken word</string>
+    <string name="maker_option_treble_reducer">Less treble</string>
     <string name="maker_option_studio">Studio</string>
     <string name="maker_option_neutral">Neutral</string>
     <string name="maker_option_immersive">Immersive</string>
