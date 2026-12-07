@@ -458,9 +458,6 @@
     <string name="maker_key_rapid_mode">Rapid mode (with the adapter)</string>
     <string name="maker_key_desktop_mode">Desktop mode</string>
     <string name="maker_key_auto_sides">Find left and right by themselves</string>
-    <string name="maker_key_b">u</string>
-    <string name="maker_key_B">u</string>
-    <string name="maker_key_К">н</string>
     <string name="maker_option_ambient">Ambient sound</string>
     <string name="maker_option_nc_high">Noise cancellation, high</string>
     <string name="maker_option_nc_mid">Noise cancellation, medium</string>

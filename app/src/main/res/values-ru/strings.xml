@@ -451,9 +451,6 @@
     <string name="maker_key_rapid_mode">Быстрый режим (с адаптером)</string>
     <string name="maker_key_desktop_mode">Настольный режим</string>
     <string name="maker_key_auto_sides">Сами определяют левый и правый</string>
-    <string name="maker_key_b">t</string>
-    <string name="maker_key_B">t</string>
-    <string name="maker_key_К">о</string>
     <string name="maker_option_ambient">Окружающий звук</string>
     <string name="maker_option_nc_high">Шумоподавление, сильное</string>
     <string name="maker_option_nc_mid">Шумоподавление, среднее</string>
